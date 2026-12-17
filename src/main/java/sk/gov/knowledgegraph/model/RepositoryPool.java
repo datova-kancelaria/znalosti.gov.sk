@@ -44,6 +44,7 @@ import org.eclipse.rdf4j.repository.manager.RemoteRepositoryManager;
 import org.eclipse.rdf4j.repository.manager.RepositoryManager;
 import org.eclipse.rdf4j.repository.sail.config.SailRepositoryConfig;
 import org.eclipse.rdf4j.rio.RDFFormat;
+import org.eclipse.rdf4j.rio.RDFParseException;
 import org.eclipse.rdf4j.rio.RDFParser;
 import org.eclipse.rdf4j.rio.Rio;
 import org.eclipse.rdf4j.rio.helpers.BasicParserSettings;
@@ -180,20 +181,14 @@ public class RepositoryPool {
 
             RemoteRepositoryManager repositoryManager = new RemoteRepositoryManager(dbUrl);
             repositoryManager.init();
-            Set<String> existingRepositories = repositoryManager.getInitializedRepositoryIDs();
 
             //clear existing repository before reloading data
             String newDbId = "znalosti-" + id;
-
-            if (repositories.containsKey(newDbId) || existingRepositories.contains(id)) {
-                try (RepositoryConnection conn = repositories.get(newDbId).getConnection()) {
-                    conn.clear();
-                }
-            }
+            clearRepositoryIfExists(newDbId, repositoryManager);
 
             try {
                 repositories.put(newDbId, createRepository(newDbId, repositoryManager));
-                loadFromGithubRef(id, newDbId);
+                loadFromGithubRef("refs/heads/" + id, newDbId);
             } catch (IOException e) {
                 log.warn(e.getMessage(), e);
             }
@@ -303,19 +298,13 @@ public class RepositoryPool {
 
         RemoteRepositoryManager repositoryManager = new RemoteRepositoryManager(dbUrl);
         repositoryManager.init();
-        Set<String> existingRepositories = repositoryManager.getInitializedRepositoryIDs();
 
         String newDbId = "znalosti-" + tagId;
-
-        if (repositories.containsKey(newDbId) || existingRepositories.contains(newDbId)) {
-            try (RepositoryConnection conn = repositories.get(newDbId).getConnection()) {
-                conn.clear();
-            }
-        }
+        clearRepositoryIfExists(newDbId, repositoryManager);
 
         try {
             repositories.put(newDbId, createRepository(newDbId, repositoryManager));
-            loadFromGithubRef(tagId, newDbId);
+            loadFromGithubRef("refs/tags/" + tagId, newDbId);
         } catch (IOException e) {
             log.warn(e.getMessage(), e);
         }
@@ -324,12 +313,38 @@ public class RepositoryPool {
     }
 
 
+    /**
+     * Vyprázdni DB, ak existuje v poole alebo už len na RDF4J serveri (napr. po reštarte aplikácie
+     * alebo ak ju vytvorila iná inštancia nad tým istým serverom).
+     */
+    private void clearRepositoryIfExists(String dbId, RemoteRepositoryManager repositoryManager) {
+        Repository existing = repositories.get(dbId);
+        if (existing == null && repositoryManager.hasRepositoryConfig(dbId)) {
+            existing = repositoryManager.getRepository(dbId);
+        }
+        if (existing != null) {
+            try (RepositoryConnection conn = existing.getConnection()) {
+                conn.clear();
+            }
+        }
+    }
+
+
+    /**
+     * @param ref plne kvalifikovaná referencia (refs/tags/... alebo refs/heads/...), aby nebola nejednoznačná,
+     *            ak existuje vetva aj tag s rovnakým menom (GitHub vtedy vráti HTTP 300)
+     */
     private void loadFromGithubRef(String ref, String dbId) throws IOException {
         log.debug("Trying to get content of github repository from ref {} and load it to database {}", ref, dbId);
         URL url = URI.create(githubRepositoryUrl + "/zipball/" + ref).toURL();
 
         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
         connection.setRequestMethod("GET");
+
+        int status = connection.getResponseCode();
+        if (status != HttpURLConnection.HTTP_OK) {
+            throw new IllegalStateException("Download of " + url + " failed with HTTP status " + status);
+        }
 
         byte[] zipBytes;
         try (InputStream in = connection.getInputStream()) {
@@ -435,6 +450,8 @@ public class RepositoryPool {
                 log.info("Loaded {} context mapping(s) from {}", map.size(), CONTEXT_CONFIG_FILE);
                 return map;
             }
+        } catch (RDFParseException e) {
+            throw new IllegalStateException(CONTEXT_CONFIG_FILE + " is not valid Turtle: " + e.getMessage(), e);
         } catch (IOException e) {
             log.warn("Failed to parse {}: {}", CONTEXT_CONFIG_FILE, e.getMessage());
         }
