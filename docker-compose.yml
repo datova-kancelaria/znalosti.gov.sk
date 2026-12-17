@@ -23,7 +23,7 @@ services:
     depends_on:
       - rdf-server
     environment:
-      SPRING_PROFILES_ACTIVATE: prod
+      SPRING_PROFILES_ACTIVE: prod
       DATABASE_URL: http://rdf-server:8080/rdf4j-server
       JDK_JAVA_OPTIONS: "-XX:MaxRAMPercentage=75"
       TZ: "Europe/Bratislava"
@@ -44,7 +44,7 @@ services:
     depends_on:
       - rdf-server
     environment:
-      SPRING_PROFILES_ACTIVATE: test
+      SPRING_PROFILES_ACTIVE: test
       DATABASE_URL: http://rdf-server:8080/rdf4j-server
       JDK_JAVA_OPTIONS: "-XX:MaxRAMPercentage=75"
       TZ: "Europe/Bratislava"
