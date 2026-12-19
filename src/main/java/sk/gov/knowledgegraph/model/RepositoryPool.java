@@ -15,6 +15,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -70,6 +71,7 @@ public class RepositoryPool {
 
     private static final String CONTEXT_CONFIG_FILE = "abox/znalosti.gov.sk-data/import-contexts.ttl";
     private static final String CONTEXT_CONFIG_BASE = "https://data.gov.sk/cmu/";
+    private static final String IMPORTED_DB_PREFIX = "znalosti-";
 
     @Getter(AccessLevel.NONE)
     private final String configuredDefaultRepositoryId;
@@ -83,7 +85,7 @@ public class RepositoryPool {
 
     private record CachedDefault(String repoId, String version, Instant fetchedAt) {}
 
-    private final Map<String, Repository> repositories = new HashMap<>();
+    private final Map<String, Repository> repositories = new ConcurrentHashMap<>();
 
     public RepositoryPool(String defaultRepositoryId, String dbUrl, String githubRepositoryUrl,
             RestTemplate restTemplate, Repository refidRepository, long cacheTtlSeconds) {
@@ -101,6 +103,42 @@ public class RepositoryPool {
         } else {
             log.error("No database with id: {} on url: {}", this.configuredDefaultRepositoryId, dbUrl);
         }
+        loadImportedRepositories();
+    }
+
+
+    /**
+     * Doplní do poolu DB importované z tagov/vetiev (znalosti-*), ktoré existujú na RDF4J serveri, ale táto inštancia
+     * ich ešte nepozná (reštart aplikácie, import inou inštanciou). Nedostupný server nie je chyba, skúsi sa to znova
+     * pri ďalšom volaní.
+     */
+    private synchronized void loadImportedRepositories() {
+        try {
+            RemoteRepositoryManager repositoryManager = new RemoteRepositoryManager(dbUrl);
+            repositoryManager.init();
+            for (String id : repositoryManager.getRepositoryIDs()) {
+                if (id.startsWith(IMPORTED_DB_PREFIX) && !repositories.containsKey(id)) {
+                    repositories.put(id, repositoryManager.getRepository(id));
+                    log.info("Existing database {} loaded from {}", id, dbUrl);
+                }
+            }
+        } catch (RuntimeException e) {
+            log.warn("Could not load existing databases from {}: {}", dbUrl, e.getMessage());
+        }
+    }
+
+
+    public Set<String> getRepositoryIds() {
+        loadImportedRepositories();
+        return repositories.keySet();
+    }
+
+
+    public boolean hasRepository(String repositoryId) {
+        if (!repositories.containsKey(repositoryId) && repositoryId.startsWith(IMPORTED_DB_PREFIX)) {
+            loadImportedRepositories();
+        }
+        return repositories.containsKey(repositoryId);
     }
 
     public String getDefaultRepositoryId() {
@@ -183,7 +221,7 @@ public class RepositoryPool {
             repositoryManager.init();
 
             //clear existing repository before reloading data
-            String newDbId = "znalosti-" + id;
+            String newDbId = IMPORTED_DB_PREFIX + id;
             clearRepositoryIfExists(newDbId, repositoryManager);
 
             try {
@@ -299,7 +337,7 @@ public class RepositoryPool {
         RemoteRepositoryManager repositoryManager = new RemoteRepositoryManager(dbUrl);
         repositoryManager.init();
 
-        String newDbId = "znalosti-" + tagId;
+        String newDbId = IMPORTED_DB_PREFIX + tagId;
         clearRepositoryIfExists(newDbId, repositoryManager);
 
         try {
