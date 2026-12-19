@@ -19,6 +19,12 @@ import sk.gov.knowledgegraph.model.entity.Dataset;
 @Slf4j
 public class DatasetService {
 
+    /**
+     * Názov, typ a téma môžu byť priamo na verzii datasetu alebo na jeho sérii, ktorá na verziu odkazuje
+     * cez dcat:hasCurrentVersion (tak je to v katalógu CMÚ).
+     */
+    private static final String FROM_VERSION_OR_SERIES = "(^dcat:hasCurrentVersion)?/";
+
     @Autowired
     @Qualifier("znalostiRepository")
     private RepositoryPool repositoryPool;
@@ -32,15 +38,15 @@ public class DatasetService {
                     + "prefix dct: <http://purl.org/dc/terms/> prefix skos: <http://www.w3.org/2004/02/skos/core#> prefix prov: <http://www.w3.org/ns/prov#>"
                     + "SELECT DISTINCT ?dataset ?datasetTitle ?datasetType ?datasetTypeLabel ?wasDerivedFrom ?wasDerivedFromTitle ?publisher ?publisherName ?theme ?themeLabel ?version where {"
                     + "?dataset rdf:type dcat:Dataset . "
-                    + "?dataset dct:type ?datasetType . "
+                    + "?dataset " + FROM_VERSION_OR_SERIES + "dct:type ?datasetType . "
                     + "?datasetType skos:prefLabel ?datasetTypeLabel . "
-                    + "?dataset dct:title ?datasetTitle . "
+                    + "?dataset " + FROM_VERSION_OR_SERIES + "dct:title ?datasetTitle . "
                     + "?dataset prov:wasDerivedFrom ?wasDerivedFrom . "
                     + "?wasDerivedFrom dct:title ?wasDerivedFromTitle . "
                     + "?dataset dcat:version ?version ."
                     + "?dataset dct:publisher ?publisher ."
                     + "?publisher skos:prefLabel ?publisherName . "
-                    + "?dataset dcat:theme ?theme ."
+                    + "?dataset " + FROM_VERSION_OR_SERIES + "dcat:theme ?theme ."
                     + "?theme skos:prefLabel ?themeLabel .  "
                     + "FILTER ( ?datasetType != <http://publications.europa.eu/resource/authority/dataset-type/ONTOLOGY>"
                     + "  && ?datasetType != <http://publications.europa.eu/resource/authority/dataset-type/TAXONOMY>"
@@ -95,15 +101,15 @@ public class DatasetService {
                     + "prefix dct: <http://purl.org/dc/terms/> prefix skos: <http://www.w3.org/2004/02/skos/core#> prefix prov: <http://www.w3.org/ns/prov#>"
                     + "SELECT DISTINCT ?dataset ?datasetTitle ?datasetType ?datasetTypeLabel ?wasDerivedFrom ?wasDerivedFromTitle ?publisher ?publisherName ?theme ?themeLabel ?version WHERE {"
                     + "?dataset rdf:type dcat:Dataset ."
-                    + "?dataset dct:type ?datasetType ."
+                    + "?dataset " + FROM_VERSION_OR_SERIES + "dct:type ?datasetType ."
                     + "?datasetType skos:prefLabel ?datasetTypeLabel . "
-                    + "?dataset dct:title ?datasetTitle ."
+                    + "?dataset " + FROM_VERSION_OR_SERIES + "dct:title ?datasetTitle ."
                     + "?dataset prov:wasDerivedFrom ?wasDerivedFrom ."
                     + "?wasDerivedFrom dct:title ?wasDerivedFromTitle . "
                     + "?dataset dcat:version ?version ."
                     + "?dataset dct:publisher ?publisher ."
                     + "?publisher skos:prefLabel ?publisherName . "
-                    + "?dataset dcat:theme ?theme ."
+                    + "?dataset " + FROM_VERSION_OR_SERIES + "dcat:theme ?theme ."
                     + "?theme skos:prefLabel ?themeLabel .  "
                     + "FILTER ( ?datasetType = <http://publications.europa.eu/resource/authority/dataset-type/ONTOLOGY>  "
                     + "  || ?datasetType = <http://publications.europa.eu/resource/authority/dataset-type/DOMAIN_MODEL> )"                    
@@ -154,15 +160,15 @@ public class DatasetService {
                     + "prefix dct: <http://purl.org/dc/terms/> prefix skos: <http://www.w3.org/2004/02/skos/core#> prefix prov: <http://www.w3.org/ns/prov#>"
                     + "select distinct ?dataset ?datasetTitle ?datasetType ?datasetTypeLabel ?wasDerivedFrom ?wasDerivedFromTitle ?publisher ?publisherName ?theme ?themeLabel ?version where {"
                     + "?dataset rdf:type dcat:Dataset ."
-                    + "?dataset dct:type ?datasetType ."
+                    + "?dataset " + FROM_VERSION_OR_SERIES + "dct:type ?datasetType ."
                     + "?datasetType skos:prefLabel ?datasetTypeLabel . "
-                    + "?dataset dct:title ?datasetTitle ."
+                    + "?dataset " + FROM_VERSION_OR_SERIES + "dct:title ?datasetTitle ."
                     + "?dataset prov:wasDerivedFrom ?wasDerivedFrom ."
                     + "?wasDerivedFrom dct:title ?wasDerivedFromTitle . "
                     + "?dataset dcat:version ?version ."
                     + "?dataset dct:publisher ?publisher ."
                     + "?publisher skos:prefLabel ?publisherName . "
-                    + "?dataset dcat:theme ?theme ."
+                    + "?dataset " + FROM_VERSION_OR_SERIES + "dcat:theme ?theme ."
                     + "?theme skos:prefLabel ?themeLabel .  "
                     + "FILTER ( ?datasetType = <http://publications.europa.eu/resource/authority/dataset-type/TAXONOMY>"
                     + "  || ?datasetType = <http://publications.europa.eu/resource/authority/dataset-type/CODE_LIST>"
