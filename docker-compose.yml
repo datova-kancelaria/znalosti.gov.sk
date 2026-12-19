@@ -12,7 +12,7 @@ services:
       resources:
         limits:
           cpus: "2"
-          memory: 768M
+          memory: 3G
         reservations:
           memory: 256M
 
