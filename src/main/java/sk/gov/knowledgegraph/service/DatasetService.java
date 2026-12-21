@@ -25,6 +25,13 @@ public class DatasetService {
      */
     private static final String FROM_VERSION_OR_SERIES = "(^dcat:hasCurrentVersion)?/";
 
+    /**
+     * Stránka, na ktorú vedie odkaz z názvu datasetu: séria, ak verzia nejakú má (tam sú dct:type, dcat:theme a
+     * dct:title), inak samotná verzia.
+     */
+    private static final String SERIES_OR_VERSION_PAGE = "OPTIONAL { ?series dcat:hasCurrentVersion ?dataset } "
+            + "BIND (COALESCE(?series, ?dataset) AS ?datasetPage) ";
+
     @Autowired
     @Qualifier("znalostiRepository")
     private RepositoryPool repositoryPool;
@@ -36,7 +43,7 @@ public class DatasetService {
         	String queryString = ""
                     + "prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> prefix dcat: <http://www.w3.org/ns/dcat#>"
                     + "prefix dct: <http://purl.org/dc/terms/> prefix skos: <http://www.w3.org/2004/02/skos/core#> prefix prov: <http://www.w3.org/ns/prov#>"
-                    + "SELECT DISTINCT ?dataset ?datasetTitle ?datasetType ?datasetTypeLabel ?wasDerivedFrom ?wasDerivedFromTitle ?publisher ?publisherName ?theme ?themeLabel ?version where {"
+                    + "SELECT DISTINCT ?dataset ?datasetTitle ?datasetType ?datasetTypeLabel ?wasDerivedFrom ?wasDerivedFromTitle ?publisher ?publisherName ?theme ?themeLabel ?version ?datasetPage where {"
                     + "?dataset rdf:type dcat:Dataset . "
                     + "?dataset " + FROM_VERSION_OR_SERIES + "dct:type ?datasetType . "
                     + "?datasetType skos:prefLabel ?datasetTypeLabel . "
@@ -48,6 +55,7 @@ public class DatasetService {
                     + "?publisher skos:prefLabel ?publisherName . "
                     + "?dataset " + FROM_VERSION_OR_SERIES + "dcat:theme ?theme ."
                     + "?theme skos:prefLabel ?themeLabel .  "
+                    + SERIES_OR_VERSION_PAGE
                     + "FILTER ( ?datasetType != <http://publications.europa.eu/resource/authority/dataset-type/ONTOLOGY>"
                     + "  && ?datasetType != <http://publications.europa.eu/resource/authority/dataset-type/TAXONOMY>"
                     + "  && ?datasetType != <http://publications.europa.eu/resource/authority/dataset-type/CODE_LIST>"
@@ -82,6 +90,7 @@ public class DatasetService {
                     dataset.setTheme(bindingSet.getValue("theme").stringValue());
                     dataset.setThemeLabel(bindingSet.getValue("themeLabel").stringValue());
                     dataset.setVersion(bindingSet.getValue("version").stringValue());
+                    dataset.setDatasetPage(bindingSet.getValue("datasetPage").stringValue());
                     list.add(dataset);
                 }
             } 
@@ -99,7 +108,7 @@ public class DatasetService {
             String queryString = ""
             	    + "prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> prefix dcat: <http://www.w3.org/ns/dcat#>"
                     + "prefix dct: <http://purl.org/dc/terms/> prefix skos: <http://www.w3.org/2004/02/skos/core#> prefix prov: <http://www.w3.org/ns/prov#>"
-                    + "SELECT DISTINCT ?dataset ?datasetTitle ?datasetType ?datasetTypeLabel ?wasDerivedFrom ?wasDerivedFromTitle ?publisher ?publisherName ?theme ?themeLabel ?version WHERE {"
+                    + "SELECT DISTINCT ?dataset ?datasetTitle ?datasetType ?datasetTypeLabel ?wasDerivedFrom ?wasDerivedFromTitle ?publisher ?publisherName ?theme ?themeLabel ?version ?datasetPage WHERE {"
                     + "?dataset rdf:type dcat:Dataset ."
                     + "?dataset " + FROM_VERSION_OR_SERIES + "dct:type ?datasetType ."
                     + "?datasetType skos:prefLabel ?datasetTypeLabel . "
@@ -111,6 +120,7 @@ public class DatasetService {
                     + "?publisher skos:prefLabel ?publisherName . "
                     + "?dataset " + FROM_VERSION_OR_SERIES + "dcat:theme ?theme ."
                     + "?theme skos:prefLabel ?themeLabel .  "
+                    + SERIES_OR_VERSION_PAGE
                     + "FILTER ( ?datasetType = <http://publications.europa.eu/resource/authority/dataset-type/ONTOLOGY>  "
                     + "  || ?datasetType = <http://publications.europa.eu/resource/authority/dataset-type/DOMAIN_MODEL> )"                    
                     + "FILTER langMatches( lang(?datasetTypeLabel), \"sk\")  "
@@ -141,6 +151,7 @@ public class DatasetService {
                     dataset.setTheme(bindingSet.getValue("theme").stringValue());
                     dataset.setThemeLabel(bindingSet.getValue("themeLabel").stringValue());
                     dataset.setVersion(bindingSet.getValue("version").stringValue());
+                    dataset.setDatasetPage(bindingSet.getValue("datasetPage").stringValue());
                     list.add(dataset);
                 }
             } 
@@ -158,7 +169,7 @@ public class DatasetService {
             String queryString = ""
             	    + "prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> prefix dcat: <http://www.w3.org/ns/dcat#>"
                     + "prefix dct: <http://purl.org/dc/terms/> prefix skos: <http://www.w3.org/2004/02/skos/core#> prefix prov: <http://www.w3.org/ns/prov#>"
-                    + "select distinct ?dataset ?datasetTitle ?datasetType ?datasetTypeLabel ?wasDerivedFrom ?wasDerivedFromTitle ?publisher ?publisherName ?theme ?themeLabel ?version where {"
+                    + "select distinct ?dataset ?datasetTitle ?datasetType ?datasetTypeLabel ?wasDerivedFrom ?wasDerivedFromTitle ?publisher ?publisherName ?theme ?themeLabel ?version ?datasetPage where {"
                     + "?dataset rdf:type dcat:Dataset ."
                     + "?dataset " + FROM_VERSION_OR_SERIES + "dct:type ?datasetType ."
                     + "?datasetType skos:prefLabel ?datasetTypeLabel . "
@@ -170,6 +181,7 @@ public class DatasetService {
                     + "?publisher skos:prefLabel ?publisherName . "
                     + "?dataset " + FROM_VERSION_OR_SERIES + "dcat:theme ?theme ."
                     + "?theme skos:prefLabel ?themeLabel .  "
+                    + SERIES_OR_VERSION_PAGE
                     + "FILTER ( ?datasetType = <http://publications.europa.eu/resource/authority/dataset-type/TAXONOMY>"
                     + "  || ?datasetType = <http://publications.europa.eu/resource/authority/dataset-type/CODE_LIST>"
                     + "  || ?datasetType = <http://publications.europa.eu/resource/authority/dataset-type/GLOSSARY>"
@@ -203,6 +215,7 @@ public class DatasetService {
                     dataset.setTheme(bindingSet.getValue("theme").stringValue());
                     dataset.setThemeLabel(bindingSet.getValue("themeLabel").stringValue());
                     dataset.setVersion(bindingSet.getValue("version").stringValue());
+                    dataset.setDatasetPage(bindingSet.getValue("datasetPage").stringValue());
                     list.add(dataset);
                 }
             } 

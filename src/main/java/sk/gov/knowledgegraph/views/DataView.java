@@ -68,8 +68,8 @@ public class DataView extends Div {
             grid2.setItems(datasetService.listData());
             grid2.setAllRowsVisible(true);
 
-            grid2.addColumn(LitRenderer.<Dataset> of("<a href=resource?uri=${item.dataset}>${item.datasetTitle}</a>")
-                    .withProperty("datasetTitle", Dataset::getDatasetTitle).withProperty("dataset", Dataset::getDataset)).setWidth("40%")
+            grid2.addColumn(LitRenderer.<Dataset> of("<a href=resource?uri=${item.datasetPage}>${item.datasetTitle}</a>")
+                    .withProperty("datasetTitle", Dataset::getDatasetTitle).withProperty("datasetPage", Dataset::getDatasetPage)).setWidth("40%")
                     .setHeader(new Html("<b>Dataset</b>"));
             
             

@@ -11,6 +11,8 @@ public class Dataset extends AbstractEntity {
     private String publisher;
     private String publisherName;
     private String dataset;
+    /** URI stránky, na ktorú vedie odkaz z názvu: séria datasetu, ak ju má, inak dataset. */
+    private String datasetPage;
     private String datasetTitle;
     private String catalog;
     private String catalogTitle;
