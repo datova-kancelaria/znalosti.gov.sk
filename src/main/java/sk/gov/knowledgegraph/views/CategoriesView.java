@@ -68,8 +68,8 @@ public class CategoriesView extends Div {
             grid2.setItems(datasetService.listCategories());
             grid2.setAllRowsVisible(true);
 
-            grid2.addColumn(LitRenderer.<Dataset> of("<a href=resource?uri=${item.datasetPage}>${item.datasetTitle}</a>")
-                    .withProperty("datasetTitle", Dataset::getDatasetTitle).withProperty("datasetPage", Dataset::getDatasetPage)).setWidth("35%")
+            grid2.addColumn(LitRenderer.<Dataset> of("<a href=resource?uri=${item.dataset}>${item.datasetTitle}</a>")
+                    .withProperty("datasetTitle", Dataset::getDatasetTitle).withProperty("dataset", Dataset::getDataset)).setWidth("35%")
                     .setHeader(new Html("<b>Dataset</b>"));
             
             grid2.addColumn(LitRenderer.<Dataset> of("<a href=resource?uri=${item.datasetType}>${item.datasetTypeLabel}</a>")
